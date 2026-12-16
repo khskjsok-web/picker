@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2학년 5반 뽑기</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR 및 숫자 가독성을 위한 Outfit 로드 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Outfit:wght@700;900&display=swap" rel="stylesheet">
+    <!-- Tone.js (외부 음원 파일 없이 깔끔한 효과음 생성) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti (보조 색종이 효과) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                        number: ['"Outfit"', '"Noto Sans KR"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col justify-between select-none antialiased relative overflow-x-hidden">
+
+    <!-- 당첨 축하 다중 불꽃놀이(폭죽) 전용 전체화면 캔버스 -->
+    <canvas id="fireworksCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-40"></canvas>
+
+    <!-- 상단 헤더 -->
+    <header class="bg-white border-b border-slate-200 px-4 sm:px-8 py-4 shadow-sm relative z-20">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">2학년 5반 뽑기</h1>
+                        <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-indigo-100 text-indigo-700">CLASS 2-5</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 font-medium hidden sm:block">결석생 제외 및 무작위 발표자 추첨 전광판</p>
+                </div>
+            </div>
+
+            <!-- 우측 유틸리티 버튼 (소리 켜기/끄기, 전체화면) -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="soundToggleBtn" type="button" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors cursor-pointer" title="효과음 켜기/끄기">
+                    <span id="soundIconOn">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-600" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd" />
+                        </svg>
+                    </span>
+                    <span id="soundIconOff" class="hidden">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-400" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 0L15 8.586l1.293-1.293a1 1 0 111.414 1.414L16.414 10l1.293 1.293a1 1 0 01-1.414 1.414L15 11.414l-1.293 1.293a1 1 0 01-1.414-1.414L13.586 10l-1.293-1.293a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                    </span>
+                    <span class="hidden sm:inline" id="soundLabel">효과음 ON</span>
+                </button>
+
+                <button id="fullscreenBtn" type="button" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors cursor-pointer" title="전자칠판용 전체화면 전환">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                    <span class="hidden sm:inline">전체화면</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 알림 메시지 배너 (alert 대체용) -->
+    <div id="toastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+        <div id="toastMessage" class="px-6 py-3.5 rounded-2xl bg-slate-900 text-white font-bold text-base sm:text-lg shadow-xl flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span id="toastText">알림 메시지</span>
+        </div>
+    </div>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch relative z-10">
+        
+        <!-- 좌측/중앙 메인 추첨 전광판 (7칸) -->
+        <section class="lg:col-span-7 bg-white/95 backdrop-blur-sm rounded-3xl shadow-lg border border-slate-200/80 p-6 sm:p-10 flex flex-col justify-between items-center text-center relative overflow-hidden">
+            
+            <!-- 상단 상태 표시 뱃지 (남은 추첨 가능 인원 및 결석 인원 명확히 표시) -->
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 z-10">
+                <span id="statusBadge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm sm:text-base font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-pulse"></span>
+                    추첨 대기 중
+                </span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="absentStatusBadge" class="hidden inline-flex items-center px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-rose-50 text-rose-600 border border-rose-200">
+                        결석 제외: <strong id="absentCountHeader" class="ml-1">0</strong>명
+                    </span>
+                    <span id="remainingBadge" class="inline-flex items-center px-4 py-1.5 rounded-full text-sm sm:text-base font-bold bg-slate-100 text-slate-700">
+                        추첨 가능: <strong id="remainingCount" class="ml-1.5 text-indigo-600">30</strong> / <span id="eligibleTotalDisplay">30</span>명
+                    </span>
+                </div>
+            </div>
+
+            <!-- 초대형 번호 전광판 디스플레이 -->
+            <div id="displayBoard" class="my-6 sm:my-8 w-full flex-1 flex flex-col items-center justify-center min-h-[250px] sm:min-h-[340px] rounded-3xl bg-slate-50 border-2 border-slate-200/90 relative shadow-inner px-4 transition-all duration-300">
+                <p id="subPromptText" class="text-slate-400 font-bold text-lg sm:text-xl mb-2 tracking-wide">2학년 5반 (1번 ~ 30번) 무작위 추첨</p>
+                
+                <div class="flex items-baseline justify-center gap-2 sm:gap-3">
+                    <span id="numberDisplay" class="font-number font-black text-[7rem] sm:text-[10rem] md:text-[11.5rem] leading-none text-slate-800 tracking-tight transition-transform duration-150">
+                        ?
+                    </span>
+                    <span id="numberUnit" class="text-3xl sm:text-5xl font-black text-slate-400 hidden">번</span>
+                </div>
+
+                <!-- 당첨 축하 문구 배너 (평소 숨김) -->
+                <div id="winnerBanner" class="hidden mt-3 px-5 py-1.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 font-extrabold text-sm sm:text-base animate-bounce">
+                    🎉 축하합니다! 당첨되었습니다! 🎉
+                </div>
+            </div>
+
+            <!-- 추첨 실행 버튼 -->
+            <div class="w-full z-10">
+                <button id="drawBtn" type="button" class="w-full py-5 sm:py-6 px-8 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-black text-2xl sm:text-3xl shadow-lg shadow-indigo-200 transition-all cursor-pointer flex items-center justify-center gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 sm:h-9 sm:w-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                    </svg>
+                    <span id="drawBtnText">번호 뽑기 (Space)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 우측 설정, 결석생 제외 및 뽑힌 번호 히스토리 패널 (5칸) -->
+        <aside class="lg:col-span-5 flex flex-col gap-5">
+            
+            <!-- 1. 학급 인원 및 중복 설정 카드 -->
+            <div class="bg-white/95 backdrop-blur-sm rounded-3xl shadow-md border border-slate-200/80 p-5 sm:p-6">
+                <h2 class="text-lg font-black text-slate-900 mb-4 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                    </svg>
+                    학급 추첨 설정
+                </h2>
+
+                <div class="space-y-3.5">
+                    <!-- 총 인원 수 조정 -->
+                    <div class="flex items-center justify-between gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70">
+                        <div>
+                            <label for="totalStudentsInput" class="block font-bold text-slate-800 text-sm sm:text-base">총 학생 수 (명)</label>
+                            <span class="text-xs text-slate-500">1번 ~ 입력 번호까지</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button id="decreaseBtn" type="button" class="w-10 h-10 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 font-black text-lg text-slate-700 flex items-center justify-center shadow-sm cursor-pointer" aria-label="인원 줄이기">-</button>
+                            <input id="totalStudentsInput" type="number" min="2" max="100" value="30" class="w-16 h-10 text-center font-number font-black text-lg bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button id="increaseBtn" type="button" class="w-10 h-10 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 font-black text-lg text-slate-700 flex items-center justify-center shadow-sm cursor-pointer" aria-label="인원 늘리기">+</button>
+                        </div>
+                    </div>
+
+                    <!-- 중복 뽑기 방지 스위치 -->
+                    <div class="flex items-center justify-between gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70">
+                        <div>
+                            <span class="block font-bold text-slate-800 text-sm sm:text-base">중복 뽑기 방지</span>
+                            <span class="text-xs text-slate-500">이미 당첨된 번호는 제외하고 추첨</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input id="noRepeatToggle" type="checkbox" checked class="sr-only peer">
+                            <div class="w-13 h-7 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5.5 after:w-5.5 after:transition-all peer-checked:bg-indigo-600" style="width: 3.25rem; height: 1.75rem;"></div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 결석 학생 제외 관리 카드 -->
+            <div class="bg-white/95 backdrop-blur-sm rounded-3xl shadow-md border border-slate-200/80 p-5 sm:p-6">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h2 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                        </svg>
+                        결석 학생 제외
+                        <span id="absentBadgeCount" class="px-2.5 py-0.5 text-xs rounded-full bg-rose-100 text-rose-700 font-extrabold">0명 제외</span>
+                    </h2>
+                    <button id="clearAbsentBtn" type="button" class="text-xs font-bold text-slate-500 hover:text-rose-600 underline cursor-pointer hidden">
+                        모두 출석 처리
+                    </button>
+                </div>
+
+                <!-- 직접 번호 입력창 (그리드와 양방향 동기화) -->
+                <div class="mb-3">
+                    <div class="relative flex items-center">
+                        <input id="absentTextInput" type="text" placeholder="결석 번호 입력 (예: 3, 14, 21)" class="w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white">
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">번호를 쉼표/공백으로 입력하거나 아래 번호표를 클릭해 결석 처리하세요.</p>
+                </div>
+
+                <!-- 클릭형 번호 그리드 (1 ~ N) -->
+                <div id="absentGrid" class="grid grid-cols-6 sm:grid-cols-6 gap-1.5 max-h-[165px] overflow-y-auto p-1.5 bg-slate-50 rounded-2xl border border-slate-200/80">
+                    <!-- JS로 1~N 버튼 동적 생성 -->
+                </div>
+            </div>
+
+            <!-- 3. 뽑힌 번호 목록(히스토리) 카드 -->
+            <div class="bg-white/95 backdrop-blur-sm rounded-3xl shadow-md border border-slate-200/80 p-5 sm:p-6 flex-1 flex flex-col justify-between min-h-[210px]">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                            </svg>
+                            뽑힌 번호 기록
+                            <span id="historyCountBadge" class="ml-1 px-2.5 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-800 font-bold">0명</span>
+                        </h2>
+
+                        <!-- 초기화 버튼 (2단계 확인 방식 + 결석 유지 옵션) -->
+                        <button id="resetBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs sm:text-sm transition-colors cursor-pointer flex items-center gap-1 border border-rose-200/80">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            <span id="resetBtnText">기록 초기화</span>
+                        </button>
+                    </div>
+
+                    <!-- 초기화 옵션: 결석생 명단 유지 여부 -->
+                    <div class="flex items-center justify-end mb-2.5">
+                        <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 font-medium cursor-pointer">
+                            <input id="keepAbsentOnReset" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <span>초기화 시 결석 학생 설정 유지</span>
+                        </label>
+                    </div>
+
+                    <!-- 번호 뱃지 그리드 영역 -->
+                    <div id="historyList" class="flex flex-wrap gap-2 max-h-[160px] overflow-y-auto p-1">
+                        <div id="emptyHistoryPlaceholder" class="w-full py-6 text-center text-slate-400 font-medium text-xs sm:text-sm bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                            아직 뽑힌 번호가 없습니다.<br><strong>[번호 뽑기]</strong>를 눌러 추첨을 시작하세요.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 하단 단축키 안내 -->
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-medium">
+                    <span>단축키: <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-600 font-sans">Space</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-600 font-sans">Enter</kbd></span>
+                    <span>2학년 5반 학급 도우미</span>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- 앱 로직 스크립트 -->
+    <script>
+        /**
+         * 2학년 5반 무작위 학생 번호 추첨기 상태 및 로직 관리
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. 애플리케이션 상태 (State)
+            const state = {
+                totalStudents: 30,
+                noRepeat: true,
+                absentStudents: new Set(), // 결석(제외) 처리된 학생 번호 집합
+                drawnHistory: [],          // 뽑힌 순서대로 저장되는 배열
+                isRolling: false,
+                soundEnabled: true,
+                resetConfirmPending: false,
+                resetConfirmTimer: null
+            };
+
+            // 2. DOM 요소 참조
+            const els = {
+                fireworksCanvas: document.getElementById('fireworksCanvas'),
+                displayBoard: document.getElementById('displayBoard'),
+                numberDisplay: document.getElementById('numberDisplay'),
+                numberUnit: document.getElementById('numberUnit'),
+                subPromptText: document.getElementById('subPromptText'),
+                winnerBanner: document.getElementById('winnerBanner'),
+                statusBadge: document.getElementById('statusBadge'),
+                absentStatusBadge: document.getElementById('absentStatusBadge'),
+                absentCountHeader: document.getElementById('absentCountHeader'),
+                remainingCount: document.getElementById('remainingCount'),
+                eligibleTotalDisplay: document.getElementById('eligibleTotalDisplay'),
+                drawBtn: document.getElementById('drawBtn'),
+                drawBtnText: document.getElementById('drawBtnText'),
+                totalStudentsInput: document.getElementById('totalStudentsInput'),
+                decreaseBtn: document.getElementById('decreaseBtn'),
+                increaseBtn: document.getElementById('increaseBtn'),
+                noRepeatToggle: document.getElementById('noRepeatToggle'),
+                absentBadgeCount: document.getElementById('absentBadgeCount'),
+                clearAbsentBtn: document.getElementById('clearAbsentBtn'),
+                absentTextInput: document.getElementById('absentTextInput'),
+                absentGrid: document.getElementById('absentGrid'),
+                historyList: document.getElementById('historyList'),
+                historyCountBadge: document.getElementById('historyCountBadge'),
+                emptyHistoryPlaceholder: document.getElementById('emptyHistoryPlaceholder'),
+                resetBtn: document.getElementById('resetBtn'),
+                resetBtnText: document.getElementById('resetBtnText'),
+                keepAbsentOnReset: document.getElementById('keepAbsentOnReset'),
+                soundToggleBtn: document.getElementById('soundToggleBtn'),
+                soundIconOn: document.getElementById('soundIconOn'),
+                soundIconOff: document.getElementById('soundIconOff'),
+                soundLabel: document.getElementById('soundLabel'),
+                fullscreenBtn: document.getElementById('fullscreenBtn'),
+                toastContainer: document.getElementById('toastContainer'),
+                toastText: document.getElementById('toastText')
+            };
+
+            // 3. 리얼 불꽃놀이(폭죽) 캔버스 엔진 구현
+            const fireworksEngine = (() => {
+                const canvas = els.fireworksCanvas;
+                const ctx = canvas.getContext('2d');
+                let rockets = [];
+                let particles = [];
+                let animId = null;
+
+                function resizeCanvas() {
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                }
+                window.addEventListener('resize', resizeCanvas);
+                resizeCanvas();
+
+                const palette = [
+                    '#ff3b5c', '#ff9f1c', '#ffdf00', '#2ec4b6',
+                    '#3b82f6', '#8b5cf6', '#ec4899', '#10b981'
+                ];
+
+                class Rocket {
+                    constructor(startX, targetY, color) {
+                        this.x = startX;
+                        this.y = canvas.height;
+                        this.targetY = targetY;
+                        this.color = color;
+                        this.vx = (Math.random() - 0.5) * 2.5;
+                        this.vy = -(Math.random() * 4 + 11);
+                        this.trail = [];
+                        this.exploded = false;
+                    }
+                    update() {
+                        this.trail.push({ x: this.x, y: this.y });
+                        if (this.trail.length > 6) this.trail.shift();
+
+                        this.x += this.vx;
+                        this.y += this.vy;
+                        this.vy += 0.18; // 중력 감속
+
+                        if (this.vy >= -1.5 || this.y <= this.targetY) {
+                            this.exploded = true;
+                            createExplosion(this.x, this.y, this.color);
+                        }
+                    }
+                    draw() {
+                        ctx.beginPath();
+                        if (this.trail.length > 0) {
+                            ctx.moveTo(this.trail[0].x, this.trail[0].y);
+                            for (const pt of this.trail) ctx.lineTo(pt.x, pt.y);
+                        }
+                        ctx.strokeStyle = this.color;
+                        ctx.lineWidth = 3;
+                        ctx.stroke();
+                    }
+                }
+
+                class Particle {
+                    constructor(x, y, color) {
+                        this.x = x;
+                        this.y = y;
+                        this.color = color;
+                        const angle = Math.random() * Math.PI * 2;
+                        const speed = Math.random() * 6.5 + 1.5;
+                        this.vx = Math.cos(angle) * speed;
+                        this.vy = Math.sin(angle) * speed;
+                        this.alpha = 1;
+                        this.decay = Math.random() * 0.016 + 0.012;
+                        this.size = Math.random() * 3 + 1.8;
+                    }
+                    update() {
+                        this.vx *= 0.96;
+                        this.vy *= 0.96;
+                        this.vy += 0.09; // 불꽃 가루 낙하
+                        this.x += this.vx;
+                        this.y += this.vy;
+                        this.alpha -= this.decay;
+                    }
+                    draw() {
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, this.alpha);
+                        ctx.beginPath();
+                        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                        ctx.fillStyle = this.color;
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+
+                function createExplosion(x, y, mainColor) {
+                    const count = 65;
+                    const secondaryColor = palette[Math.floor(Math.random() * palette.length)];
+                    for (let i = 0; i < count; i++) {
+                        const c = i % 3 === 0 ? secondaryColor : mainColor;
+                        particles.push(new Particle(x, y, c));
+                    }
+                    playPopSound();
+                }
+
+                function loop() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                    for (let i = rockets.length - 1; i >= 0; i--) {
+                        rockets[i].update();
+                        rockets[i].draw();
+                        if (rockets[i].exploded) rockets.splice(i, 1);
+                    }
+
+                    for (let i = particles.length - 1; i >= 0; i--) {
+                        particles[i].update();
+                        particles[i].draw();
+                        if (particles[i].alpha <= 0) particles.splice(i, 1);
+                    }
+
+                    if (rockets.length > 0 || particles.length > 0) {
+                        animId = requestAnimationFrame(loop);
+                    } else {
+                        animId = null;
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    }
+                }
+
+                function launchShow() {
+                    // 총 6발의 폭죽을 시간차를 두고 화면 좌/중앙/우측에 발사
+                    const burstSchedule = [
+                        { delay: 0, xRatio: 0.25, yRatio: 0.28 },
+                        { delay: 140, xRatio: 0.75, yRatio: 0.26 },
+                        { delay: 300, xRatio: 0.50, yRatio: 0.20 },
+                        { delay: 520, xRatio: 0.35, yRatio: 0.32 },
+                        { delay: 680, xRatio: 0.65, yRatio: 0.30 },
+                        { delay: 900, xRatio: 0.50, yRatio: 0.24 }
+                    ];
+
+                    burstSchedule.forEach((item) => {
+                        setTimeout(() => {
+                            const startX = canvas.width * item.xRatio + (Math.random() - 0.5) * 60;
+                            const targetY = canvas.height * item.yRatio;
+                            const color = palette[Math.floor(Math.random() * palette.length)];
+                            rockets.push(new Rocket(startX, targetY, color));
+                            if (!animId) {
+                                animId = requestAnimationFrame(loop);
+                            }
+                        }, item.delay);
+                    });
+                }
+
+                return { launchShow };
+            })();
+
+            // 4. Tone.js 신디사이저 설정 (롤링음, 팡파레, 폭죽 터지는 소리)
+            let synth = null;
+            let noiseSynth = null;
+
+            function initAudio() {
+                if (typeof Tone === 'undefined') return;
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.005, decay: 0.12, sustain: 0.05, release: 0.25 }
+                    }).toDestination();
+                    synth.volume.value = -7;
+                }
+                if (!noiseSynth) {
+                    noiseSynth = new Tone.NoiseSynth({
+                        noise: { type: 'pink' },
+                        envelope: { attack: 0.005, decay: 0.18, sustain: 0, release: 0.1 }
+                    }).toDestination();
+                    noiseSynth.volume.value = -16;
+                }
+            }
+
+            function playTickSound(stepIndex) {
+                if (!state.soundEnabled) return;
+                try {
+                    initAudio();
+                    if (Tone.context.state !== 'running') Tone.start();
+                    const notes = ['C5', 'D5', 'E5', 'G5', 'A5'];
+                    const note = notes[stepIndex % notes.length];
+                    synth.triggerAttackRelease(note, '32n');
+                } catch (e) {}
+            }
+
+            function playPopSound() {
+                if (!state.soundEnabled) return;
+                try {
+                    initAudio();
+                    if (Tone.context.state !== 'running') Tone.start();
+                    noiseSynth.triggerAttackRelease('16n');
+                } catch (e) {}
+            }
+
+            function playWinSound() {
+                if (!state.soundEnabled) return;
+                try {
+                    initAudio();
+                    if (Tone.context.state !== 'running') Tone.start();
+                    const now = Tone.now();
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.08);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.16);
+                    synth.triggerAttackRelease(['C6', 'E6'], '4n', now + 0.24);
+                } catch (e) {}
+            }
+
+            // 5. 커스텀 알림 토스트 (alert 대체)
+            let toastTimer = null;
+            function showToast(message) {
+                els.toastText.textContent = message;
+                els.toastContainer.classList.remove('opacity-0', '-translate-y-4');
+                els.toastContainer.classList.add('opacity-100', 'translate-y-0');
+
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    els.toastContainer.classList.remove('opacity-100', 'translate-y-0');
+                    els.toastContainer.classList.add('opacity-0', '-translate-y-4');
+                }, 2600);
+            }
+
+            // 6. 추첨 가능한 번호 풀(Pool) 계산 (결석생 철저 제외 + 중복 방지 옵션 반영)
+            function getEligibleNumbers() {
+                const eligible = [];
+                for (let i = 1; i <= state.totalStudents; i++) {
+                    if (!state.absentStudents.has(i)) {
+                        eligible.push(i);
+                    }
+                }
+                return eligible;
+            }
+
+            function getAvailableNumbers() {
+                const eligible = getEligibleNumbers();
+                if (!state.noRepeat) {
+                    return eligible;
+                }
+                const drawnSet = new Set(state.drawnHistory);
+                return eligible.filter(num => !drawnSet.has(num));
+            }
+
+            // 7. 결석 학생 그리드 및 텍스트 입력창 동기화
+            function syncAbsentInputFromSet() {
+                const sortedAbsent = Array.from(state.absentStudents).sort((a, b) => a - b);
+                els.absentTextInput.value = sortedAbsent.join(', ');
+            }
+
+            function parseAbsentTextInput(rawText) {
+                const tokens = rawText.split(/[\s,]+/).filter(Boolean);
+                const newAbsent = new Set();
+                tokens.forEach(token => {
+                    const num = parseInt(token, 10);
+                    if (!isNaN(num) && num >= 1 && num <= state.totalStudents) {
+                        newAbsent.add(num);
+                    }
+                });
+                state.absentStudents = newAbsent;
+                syncAbsentInputFromSet();
+                updateUI();
+            }
+
+            function toggleAbsentStudent(num) {
+                if (state.isRolling) return;
+                if (state.absentStudents.has(num)) {
+                    state.absentStudents.delete(num);
+                } else {
+                    state.absentStudents.add(num);
+                }
+                syncAbsentInputFromSet();
+                updateUI();
+            }
+
+            function renderAbsentGrid() {
+                els.absentGrid.innerHTML = '';
+                for (let i = 1; i <= state.totalStudents; i++) {
+                    const isAbsent = state.absentStudents.has(i);
+                    const isDrawn = state.drawnHistory.includes(i);
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.textContent = `${i}번`;
+                    btn.title = isAbsent ? `${i}번 결석 해제(출석 처리)` : `${i}번 결석 처리(추첨 제외)`;
+
+                    if (isAbsent) {
+                        btn.className = 'py-1.5 px-1 rounded-xl text-xs sm:text-sm font-number font-bold bg-rose-100 text-rose-600 border border-rose-300 line-through opacity-80 hover:opacity-100 transition-all cursor-pointer';
+                    } else if (isDrawn && state.noRepeat) {
+                        btn.className = 'py-1.5 px-1 rounded-xl text-xs sm:text-sm font-number font-bold bg-indigo-50 text-indigo-400 border border-indigo-200 hover:border-rose-300 hover:text-rose-500 transition-all cursor-pointer';
+                    } else {
+                        btn.className = 'py-1.5 px-1 rounded-xl text-xs sm:text-sm font-number font-bold bg-white text-slate-700 border border-slate-200 hover:border-rose-400 hover:bg-rose-50 hover:text-rose-600 transition-all cursor-pointer shadow-2xs';
+                    }
+
+                    btn.addEventListener('click', () => toggleAbsentStudent(i));
+                    els.absentGrid.appendChild(btn);
+                }
+
+                const absentCount = state.absentStudents.size;
+                els.absentBadgeCount.textContent = `${absentCount}명 제외`;
+                if (absentCount > 0) {
+                    els.clearAbsentBtn.classList.remove('hidden');
+                    els.absentStatusBadge.classList.remove('hidden');
+                    els.absentCountHeader.textContent = absentCount;
+                } else {
+                    els.clearAbsentBtn.classList.add('hidden');
+                    els.absentStatusBadge.classList.add('hidden');
+                }
+            }
+
+            // 8. 전체 UI 상태 업데이트
+            function updateUI() {
+                const eligible = getEligibleNumbers();
+                const available = getAvailableNumbers();
+
+                els.eligibleTotalDisplay.textContent = eligible.length;
+                els.subPromptText.textContent = state.absentStudents.size > 0
+                    ? `2학년 5반 (출석 ${eligible.length}명 대상 무작위 추첨)`
+                    : `2학년 5반 (1번 ~ ${state.totalStudents}번) 무작위 추첨`;
+
+                els.remainingCount.textContent = state.noRepeat ? available.length : eligible.length;
+
+                // 추첨 가능한 인원이 없는 경우 버튼 비활성화 및 안내
+                if (eligible.length === 0 && !state.isRolling) {
+                    els.drawBtn.disabled = true;
+                    els.drawBtnText.textContent = '추첨 가능한 출석 학생 없음';
+                    els.statusBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> 전원 결석 처리됨`;
+                    els.statusBadge.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm sm:text-base font-bold bg-rose-50 text-rose-700 border border-rose-200';
+                } else if (state.noRepeat && available.length === 0 && !state.isRolling) {
+                    els.drawBtn.disabled = true;
+                    els.drawBtnText.textContent = '출석 학생 전원 추첨 완료';
+                    els.statusBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> 추첨 완료 (기록 초기화 필요)`;
+                    els.statusBadge.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm sm:text-base font-bold bg-amber-50 text-amber-700 border border-amber-200';
+                } else if (!state.isRolling) {
+                    els.drawBtn.disabled = false;
+                    els.drawBtnText.textContent = '번호 뽑기 (Space)';
+                }
+
+                renderAbsentGrid();
+                renderHistory();
+            }
+
+            // 9. 히스토리 목록 렌더링
+            function renderHistory() {
+                els.historyCountBadge.textContent = `${state.drawnHistory.length}명`;
+
+                const existingBadges = els.historyList.querySelectorAll('.history-badge');
+                existingBadges.forEach(badge => badge.remove());
+
+                if (state.drawnHistory.length === 0) {
+                    els.emptyHistoryPlaceholder.classList.remove('hidden');
+                    return;
+                }
+
+                els.emptyHistoryPlaceholder.classList.add('hidden');
+
+                state.drawnHistory.forEach((num, idx) => {
+                    const isLatest = idx === state.drawnHistory.length - 1;
+                    const isAbsentNow = state.absentStudents.has(num);
+                    const badge = document.createElement('div');
+                    badge.className = isLatest
+                        ? 'history-badge flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-number font-black text-base shadow-sm ring-2 ring-indigo-300 transition-all'
+                        : 'history-badge flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-number font-bold text-base border border-slate-200';
+
+                    badge.innerHTML = `
+                        <span class="text-[11px] font-sans font-medium ${isLatest ? 'text-indigo-200' : 'text-slate-400'}">${idx + 1}번째</span>
+                        <span class="${isAbsentNow ? 'line-through opacity-75' : ''}">${num}번</span>
+                    `;
+                    els.historyList.appendChild(badge);
+                });
+
+                els.historyList.scrollTop = els.historyList.scrollHeight;
+            }
+
+            // 10. 핵심 기능: 무작위 추첨 및 룰렛 롤링 애니메이션
+            function startDraw() {
+                if (state.isRolling) return;
+
+                const available = getAvailableNumbers();
+                if (available.length === 0) {
+                    showToast('추첨할 수 있는 번호가 없습니다! 결석 설정이나 초기화 버튼을 확인해주세요.');
+                    return;
+                }
+
+                state.isRolling = true;
+                els.drawBtn.disabled = true;
+                els.drawBtnText.textContent = '2학년 5반 추첨 중...';
+                els.numberUnit.classList.remove('hidden');
+                els.winnerBanner.classList.add('hidden');
+
+                // 전광판 롤링 스타일 적용
+                els.displayBoard.classList.remove('border-amber-400', 'bg-amber-50/40', 'ring-4', 'ring-amber-200');
+                els.displayBoard.classList.add('border-slate-200/90', 'bg-slate-50');
+                els.numberDisplay.classList.remove('text-indigo-600', 'scale-110');
+                els.numberDisplay.classList.add('text-slate-600');
+
+                els.statusBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-ping"></span> 번호 추첨 중...`;
+                els.statusBadge.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm sm:text-base font-bold bg-indigo-100 text-indigo-800 border border-indigo-200';
+
+                // 결석생을 제외한 유효 후보군에서만 최종 당첨 번호 무작위 결정
+                const randomIndex = Math.floor(Math.random() * available.length);
+                const selectedNumber = available[randomIndex];
+
+                const totalSteps = 22;
+                let currentStep = 0;
+
+                function rollStep() {
+                    currentStep++;
+
+                    if (currentStep < totalSteps) {
+                        let tempNum = available[Math.floor(Math.random() * available.length)];
+                        if (available.length > 1 && String(tempNum) === els.numberDisplay.textContent) {
+                            tempNum = available[(available.indexOf(tempNum) + 1) % available.length];
+                        }
+                        els.numberDisplay.textContent = tempNum;
+                        playTickSound(currentStep);
+
+                        const progress = currentStep / totalSteps;
+                        const delay = 35 + Math.pow(progress, 2.6) * 235;
+                        setTimeout(rollStep, delay);
+                    } else {
+                        finalizeDraw(selectedNumber);
+                    }
+                }
+
+                rollStep();
+            }
+
+            function finalizeDraw(selectedNumber) {
+                els.numberDisplay.textContent = selectedNumber;
+                els.numberDisplay.classList.remove('text-slate-600');
+                els.numberDisplay.classList.add('text-indigo-600', 'scale-110');
+
+                // 전광판 당첨 하이라이트 테두리 및 축하 배너 활성화
+                els.displayBoard.classList.remove('border-slate-200/90', 'bg-slate-50');
+                els.displayBoard.classList.add('border-amber-400', 'bg-amber-50/40', 'ring-4', 'ring-amber-200');
+                els.winnerBanner.classList.remove('hidden');
+
+                setTimeout(() => {
+                    els.numberDisplay.classList.remove('scale-110');
+                }, 260);
+
+                state.drawnHistory.push(selectedNumber);
+                state.isRolling = false;
+
+                els.statusBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> 당첨 완료!`;
+                els.statusBadge.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm sm:text-base font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+
+                // 팡파레 효과음 + 다중 캔버스 불꽃놀이(폭죽) + 색종이 발사
+                playWinSound();
+                fireworksEngine.launchShow();
+
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 55,
+                        spread: 70,
+                        origin: { y: 0.6 },
+                        colors: ['#4f46e5', '#10b981', '#f59e0b', '#ec4899']
+                    });
+                }
+
+                updateUI();
+            }
+
+            // 11. 총 인원 수 변경 처리
+            function setTotalStudents(newTotal) {
+                if (state.isRolling) return;
+                const parsed = parseInt(newTotal, 10);
+                if (isNaN(parsed) || parsed < 2) {
+                    els.totalStudentsInput.value = state.totalStudents;
+                    showToast('최소 2명 이상이어야 합니다.');
+                    return;
+                }
+                if (parsed > 100) {
+                    els.totalStudentsInput.value = 100;
+                    state.totalStudents = 100;
+                    showToast('최대 100명까지 설정할 수 있습니다.');
+                } else {
+                    state.totalStudents = parsed;
+                    els.totalStudentsInput.value = parsed;
+                }
+
+                // 총 인원 초과 기록 및 결석 번호 정리
+                state.drawnHistory = state.drawnHistory.filter(num => num <= state.totalStudents);
+                for (const num of Array.from(state.absentStudents)) {
+                    if (num > state.totalStudents) {
+                        state.absentStudents.delete(num);
+                    }
+                }
+                syncAbsentInputFromSet();
+                updateUI();
+            }
+
+            // 12. 이벤트 리스너 바인딩
+            els.drawBtn.addEventListener('click', startDraw);
+
+            // Space / Enter 단축키 지원 (입력창 포커스 중에는 제외)
+            document.addEventListener('keydown', (e) => {
+                const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    e.preventDefault();
+                    if (!els.drawBtn.disabled && !state.isRolling) {
+                        startDraw();
+                    }
+                }
+            });
+
+            // 인원 조절 버튼 및 입력창
+            els.decreaseBtn.addEventListener('click', () => setTotalStudents(state.totalStudents - 1));
+            els.increaseBtn.addEventListener('click', () => setTotalStudents(state.totalStudents + 1));
+            els.totalStudentsInput.addEventListener('change', (e) => setTotalStudents(e.target.value));
+
+            // 결석 번호 직접 입력 이벤트 (Enter 또는 포커스 아웃 시 반영)
+            els.absentTextInput.addEventListener('change', (e) => {
+                parseAbsentTextInput(e.target.value);
+            });
+            els.absentTextInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    parseAbsentTextInput(e.target.value);
+                    els.absentTextInput.blur();
+                }
+            });
+
+            // 모두 출석 처리 버튼
+            els.clearAbsentBtn.addEventListener('click', () => {
+                if (state.isRolling) return;
+                state.absentStudents.clear();
+                syncAbsentInputFromSet();
+                showToast('모든 학생이 출석(추첨 대상)으로 복구되었습니다.');
+                updateUI();
+            });
+
+            // 중복 뽑기 방지 토글
+            els.noRepeatToggle.addEventListener('change', (e) => {
+                state.noRepeat = e.target.checked;
+                showToast(state.noRepeat ? '중복 뽑기 방지가 켜졌습니다.' : '중복 허용 모드로 전환되었습니다.');
+                updateUI();
+            });
+
+            // 2단계 확인 초기화 버튼 (결석 학생 유지 옵션 지원)
+            els.resetBtn.addEventListener('click', () => {
+                if (state.isRolling) return;
+
+                if (!state.resetConfirmPending) {
+                    state.resetConfirmPending = true;
+                    els.resetBtnText.textContent = '정말 초기화?';
+                    els.resetBtn.classList.remove('bg-rose-50', 'text-rose-600');
+                    els.resetBtn.classList.add('bg-rose-600', 'text-white');
+
+                    clearTimeout(state.resetConfirmTimer);
+                    state.resetConfirmTimer = setTimeout(() => {
+                        state.resetConfirmPending = false;
+                        els.resetBtnText.textContent = '기록 초기화';
+                        els.resetBtn.classList.add('bg-rose-50', 'text-rose-600');
+                        els.resetBtn.classList.remove('bg-rose-600', 'text-white');
+                    }, 3000);
+                } else {
+                    clearTimeout(state.resetConfirmTimer);
+                    state.resetConfirmPending = false;
+                    els.resetBtnText.textContent = '기록 초기화';
+                    els.resetBtn.classList.add('bg-rose-50', 'text-rose-600');
+                    els.resetBtn.classList.remove('bg-rose-600', 'text-white');
+
+                    state.drawnHistory = [];
+
+                    // 결석 유지 체크박스가 해제되어 있으면 결석 명단도 함께 초기화
+                    if (!els.keepAbsentOnReset.checked) {
+                        state.absentStudents.clear();
+                        syncAbsentInputFromSet();
+                    }
+
+                    els.numberDisplay.textContent = '?';
+                    els.numberDisplay.classList.remove('text-indigo-600');
+                    els.numberDisplay.classList.add('text-slate-800');
+                    els.numberUnit.classList.add('hidden');
+                    els.winnerBanner.classList.add('hidden');
+                    els.displayBoard.classList.remove('border-amber-400', 'bg-amber-50/40', 'ring-4', 'ring-amber-200');
+                    els.displayBoard.classList.add('border-slate-200/90', 'bg-slate-50');
+
+                    els.statusBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-pulse"></span> 추첨 대기 중`;
+                    els.statusBadge.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm sm:text-base font-bold bg-indigo-50 text-indigo-700 border border-indigo-100';
+
+                    showToast(els.keepAbsentOnReset.checked
+                        ? '추첨 기록이 초기화되었습니다. (결석 명단 유지)'
+                        : '추첨 기록과 결석 명단이 모두 초기화되었습니다.');
+                    updateUI();
+                }
+            });
+
+            // 효과음 켜기/끄기
+            els.soundToggleBtn.addEventListener('click', () => {
+                state.soundEnabled = !state.soundEnabled;
+                if (state.soundEnabled) {
+                    els.soundIconOn.classList.remove('hidden');
+                    els.soundIconOff.classList.add('hidden');
+                    els.soundLabel.textContent = '효과음 ON';
+                    showToast('효과음이 켜졌습니다.');
+                } else {
+                    els.soundIconOn.classList.add('hidden');
+                    els.soundIconOff.classList.remove('hidden');
+                    els.soundLabel.textContent = '효과음 OFF';
+                    showToast('효과음이 꺼졌습니다.');
+                }
+            });
+
+            // 전체화면 전환
+            els.fullscreenBtn.addEventListener('click', () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {
+                        showToast('전체화면 전환이 지원되지 않는 브라우저 환경입니다.');
+                    });
+                } else if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            });
+
+            // 초기 UI 렌더링
+            updateUI();
+        });
+    </script>
+</body>
+</html>
